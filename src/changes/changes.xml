@@ -5,6 +5,13 @@
         <title>YAML 1.1 parser and emitter</title>
     </properties>
     <body>
+        <release version="2.8" date="in GIT" description="Maintenance">
+            <action dev="asomov" type="fix">
+                Enforce the code point limit while reading the input, not only between tokens, so a single
+                long token (quoted or plain scalar, comment) fails before it is fully buffered.
+                Avoid quadratic copying in StreamReader when a long token is scanned
+            </action>
+        </release>
         <release version="2.7" date="2026-08-30" description="Maintenance">
             <action dev="asomov" type="fix" issue="1116">
                 Comments located in list become list entries after serialize (thanks to yablonsky-anton)
