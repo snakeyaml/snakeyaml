@@ -50,6 +50,16 @@ public class StreamReader {
   private int column = 0; // in code points
   private final char[] buffer; // temp buffer for one read operation (to avoid
   // creating the array in stack)
+  /**
+   * Max code points in a single document (see LoaderOptions.getCodePointLimit())
+   */
+  private int codePointLimit = Integer.MAX_VALUE;
+  /**
+   * How far the scanner may look ahead past the limit before reading is refused. It keeps the exact
+   * per-document semantics of the token-level check in the scanner (look-ahead into the next
+   * document) while the buffered data stays bounded.
+   */
+  static final int LOOKAHEAD_SLACK = 1024;
 
   public StreamReader(String stream) {
     this(new StringReader(stream));
@@ -168,6 +178,10 @@ public class StreamReader {
 
   private boolean ensureEnoughData(int size) {
     if (!eof && pointer + size >= dataLength) {
+      if ((long) documentIndex + size > (long) codePointLimit + LOOKAHEAD_SLACK) {
+        throw new YAMLException(
+            "The incoming YAML document exceeds the limit: " + codePointLimit + " code points.");
+      }
       update();
     }
     return (this.pointer + size) < dataLength;
@@ -239,6 +253,16 @@ public class StreamReader {
    */
   public void resetDocumentIndex() {
     documentIndex = 0;
+  }
+
+  /**
+   * Set the max number of code points in a single document. Reading past it (plus a small
+   * look-ahead) fails, so a single huge token cannot be fully buffered.
+   *
+   * @param codePointLimit - the max allowed size of a single YAML document in a stream
+   */
+  public void setCodePointLimit(int codePointLimit) {
+    this.codePointLimit = codePointLimit;
   }
 
   /**

@@ -220,6 +220,7 @@ public final class ScannerImpl implements Scanner {
     if (options == null) {
       throw new NullPointerException("LoaderOptions must be provided.");
     }
+    reader.setCodePointLimit(options.getCodePointLimit());
     this.parseComments = options.isProcessComments();
     this.reader = reader;
     this.tokens = new ArrayList<Token>(100);
