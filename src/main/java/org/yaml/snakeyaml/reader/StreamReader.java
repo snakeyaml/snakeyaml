@@ -16,7 +16,6 @@ package org.yaml.snakeyaml.reader;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.StringReader;
-import java.util.Arrays;
 import org.yaml.snakeyaml.error.Mark;
 import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.scanner.Constant;
@@ -192,8 +191,7 @@ public class StreamReader {
       // read one less because the last char may be HighSurrogate
       int read = stream.read(buffer, 0, buffer.length - 1);
       if (read > 0) {
-        int cpIndex = (dataLength - pointer);
-        dataWindow = Arrays.copyOfRange(dataWindow, pointer, dataLength + read);
+        int cpIndex = prepareWindowFor(read);
         if (Character.isHighSurrogate(buffer[read - 1])) {
           if (stream.read(buffer, read, 1) == -1) {
             throw new ReaderException(name, index + read, buffer[read - 1],
@@ -229,6 +227,34 @@ public class StreamReader {
     }
   }
 
+
+  /**
+   * Make room in the dataWindow for the read chars and drop the consumed data.
+   *
+   * @param read - the number of chars to be added
+   * @return the index in the dataWindow where new code points should start to be written
+   */
+  private int prepareWindowFor(int read) {
+    int remaining = dataLength - pointer;
+    // +1 leaves room for the char read to complete a trailing surrogate pair
+    int needed = remaining + read + 1;
+    if (pointer == 0 && needed <= dataWindow.length) {
+      // nothing consumed and enough room: append in place
+      return remaining;
+    }
+    // Grow geometrically while nothing is consumed (a long token is being scanned), otherwise
+    // copying the whole window on every read is quadratic. Never compact in place: a Mark keeps a
+    // reference to the old array and must keep seeing its own data.
+    int capacity = needed;
+    if (pointer == 0) {
+      capacity =
+          (int) Math.min(Integer.MAX_VALUE - 8, Math.max((long) needed, 2L * dataWindow.length));
+    }
+    int[] newWindow = new int[capacity];
+    System.arraycopy(dataWindow, pointer, newWindow, 0, remaining);
+    dataWindow = newWindow;
+    return remaining;
+  }
 
   public int getColumn() {
     return column;
