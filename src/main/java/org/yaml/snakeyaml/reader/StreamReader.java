@@ -191,7 +191,6 @@ public class StreamReader {
       // read one less because the last char may be HighSurrogate
       int read = stream.read(buffer, 0, buffer.length - 1);
       if (read > 0) {
-        int cpIndex = prepareWindowFor(read);
         if (Character.isHighSurrogate(buffer[read - 1])) {
           if (stream.read(buffer, read, 1) == -1) {
             throw new ReaderException(name, index + read, buffer[read - 1],
@@ -200,6 +199,7 @@ public class StreamReader {
             read++;
           }
         }
+        int cpIndex = prepareWindowFor(read);
         int nonPrintable = ' ';
         for (int i = 0; i < read; cpIndex++) {
           int codePoint = Character.codePointAt(buffer, i);
@@ -236,8 +236,7 @@ public class StreamReader {
    */
   private int prepareWindowFor(int read) {
     int remaining = dataLength - pointer;
-    // +1 leaves room for the char read to complete a trailing surrogate pair
-    int needed = remaining + read + 1;
+    int needed = remaining + read;
     if (pointer == 0 && needed <= dataWindow.length) {
       // nothing consumed and enough room: append in place
       return remaining;
