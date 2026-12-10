@@ -1934,7 +1934,12 @@ public final class ScannerImpl implements Scanner {
       } else if (doubleQuoted && c == '\\') {
         reader.forward();
         c = reader.peek();
-        if (!Character.isSupplementaryCodePoint(c)
+        if (c == '\t') {
+          // The escaped horizontal tab may be written as a backslash followed by
+          // the tab character itself, not only as the two characters \t.
+          chunks.append('\t');
+          reader.forward();
+        } else if (!Character.isSupplementaryCodePoint(c)
             && ESCAPE_REPLACEMENTS.containsKey(Character.valueOf((char) c))) {
           // The character is one of the single-replacement
           // types; these are replaced with a literal character
