@@ -64,4 +64,10 @@ public class ScannerImplTest extends TestCase {
           + " in 'string', line 1, column 1:\n" + "    \t  data: 1\n" + "    ^\n", e.getMessage());
     }
   }
+
+  public void testEscapedTabAfterBackslash() {
+    Yaml yaml = new Yaml();
+    String input = "\"" + "\\" + (char) 9 + "n\"";
+    assertEquals((char) 9 + "n", yaml.load(input));
+  }
 }
